@@ -1,7 +1,6 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
-import plotly.graph_objects as go
 
 st.set_page_config(
     page_title="Acidentes PRF — Brasil",
@@ -11,10 +10,14 @@ st.set_page_config(
 
 @st.cache_data
 def carregar_dados():
-    df2018 = pd.read_csv('data/datatran2018.csv', encoding='latin-1', sep=';')
-    df2019 = pd.read_csv('data/datatran2019.csv', encoding='latin-1', sep=';')
-    df2020 = pd.read_csv('data/datatran2020.csv', encoding='latin-1', sep=';')
-    df2021 = pd.read_csv('data/datatran2021.csv', encoding='latin-1', sep=';')
+    def url_drive(id):
+        return f"https://drive.google.com/uc?id={id}"
+
+    df2018 = pd.read_csv(url_drive("1QEoJT2OrOLhXcAulfbTBkWI8Nt0CXgYR"), encoding='latin-1', sep=';')
+    df2019 = pd.read_csv(url_drive("1dXGDbqlXJn4m8gxqMt5O93AbYXoWMY0R"), encoding='latin-1', sep=';')
+    df2020 = pd.read_csv(url_drive("1pSdEaYAIGHfRROBMqTn7Y1skmC3SO978"), encoding='latin-1', sep=';')
+    df2021 = pd.read_csv(url_drive("1Op2A9QuBcR6NEwBgj_0QerHUG_OgIfay"), encoding='latin-1', sep=';')
+
     df = pd.concat([df2018, df2019, df2020, df2021], ignore_index=True)
     df['data_inversa'] = pd.to_datetime(df['data_inversa'])
     df['ano'] = df['data_inversa'].dt.year
@@ -28,7 +31,6 @@ df = carregar_dados()
 st.title("Acidentes nas Rodovias Federais Brasileiras")
 st.markdown("Análise de acidentes registrados pela PRF entre 2018 e 2021")
 
-# sidebar com filtros
 st.sidebar.header("Filtros")
 anos = st.sidebar.multiselect(
     "Ano", options=sorted(df['ano'].unique()),
@@ -41,7 +43,6 @@ estados = st.sidebar.multiselect(
 
 df_filtrado = df[df['ano'].isin(anos) & df['uf'].isin(estados)]
 
-# KPIs
 col1, col2, col3, col4 = st.columns(4)
 col1.metric("Total de acidentes", f"{len(df_filtrado):,}")
 col2.metric("Total de mortos", f"{df_filtrado['mortos'].sum():,}")
@@ -50,7 +51,6 @@ col4.metric("Estados selecionados", len(estados))
 
 st.divider()
 
-# Grafico 1 — Acidentes por estado
 col1, col2 = st.columns(2)
 
 with col1:
@@ -72,7 +72,6 @@ with col2:
     fig.update_layout(showlegend=False, coloraxis_showscale=False)
     st.plotly_chart(fig, use_container_width=True)
 
-# Grafico 2 — Acidentes por dia da semana
 st.subheader("Acidentes por dia da semana")
 ordem = ['segunda-feira','terça-feira','quarta-feira',
          'quinta-feira','sexta-feira','sábado','domingo']
@@ -83,7 +82,6 @@ fig = px.bar(dia_semana, x='dia', y='total', color='total',
 fig.update_layout(coloraxis_showscale=False)
 st.plotly_chart(fig, use_container_width=True)
 
-# Grafico 3 - mortos por ano
 st.subheader("Mortos por ano")
 mortos_ano = df_filtrado.groupby('ano')['mortos'].sum().reset_index()
 fig = px.line(mortos_ano, x='ano', y='mortos', markers=True,
